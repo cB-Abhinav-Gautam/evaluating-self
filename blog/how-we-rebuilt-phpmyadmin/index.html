@@ -1,0 +1,164 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>How we rebuilt phpMyAdmin · The Evaluating Self</title><meta name='description' content='BetterMyAdmin is phpMyAdmin written again in TypeScript and React. Why we copied it instead of redesigning it, how every page and query is compared against the real phpMyAdmin, what we added on top, and how we follow phpMyAdmin&#x27;s changes every day.'><meta name='author' content='Abhinav Gautam'><link rel='canonical' href='https://abhinavgautam.in/blog/how-we-rebuilt-phpmyadmin/'><meta property='og:type' content='article'><meta property='og:site_name' content='The Evaluating Self'><meta property='og:title' content='How we rebuilt phpMyAdmin'><meta property='og:description' content='BetterMyAdmin is phpMyAdmin written again in TypeScript and React. Why we copied it instead of redesigning it, how every page and query is compared against the real phpMyAdmin, what we added on top, and how we follow phpMyAdmin&#x27;s changes every day.'><meta property='og:url' content='https://abhinavgautam.in/blog/how-we-rebuilt-phpmyadmin/'><meta property='og:image' content='https://abhinavgautam.in/blog/how-we-rebuilt-phpmyadmin/img/og.png'><meta property='og:image:width' content='1200'><meta property='og:image:height' content='630'><meta name='twitter:card' content='summary_large_image'><meta name='twitter:image' content='https://abhinavgautam.in/blog/how-we-rebuilt-phpmyadmin/img/og.png'><meta name='twitter:title' content='How we rebuilt phpMyAdmin'><meta property='article:author' content='Abhinav Gautam'><meta property='article:published_time' content='2026-11-27'><script type='application/ld+json'>{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "How we rebuilt phpMyAdmin", "datePublished": "2026-11-27", "description": "BetterMyAdmin is phpMyAdmin written again in TypeScript and React. Why we copied it instead of redesigning it, how every page and query is compared against the real phpMyAdmin, what we added on top, and how we follow phpMyAdmin's changes every day.", "url": "https://abhinavgautam.in/blog/how-we-rebuilt-phpmyadmin/", "image": "https://abhinavgautam.in/blog/how-we-rebuilt-phpmyadmin/img/og.png", "author": {"@type": "Person", "name": "Abhinav Gautam", "jobTitle": "Co-founder and CTO", "sameAs": ["https://in.linkedin.com/in/gotham13"]}, "publisher": {"@type": "Person", "name": "Abhinav Gautam"}, "inLanguage": "en"}</script><link rel='preconnect' href='https://fonts.googleapis.com'>
+<link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>
+<link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap'>
+<link rel='stylesheet' href='../../reader.css?v=b16adafa'>
+<link rel='stylesheet' href='../../site.css?v=b16adafa'>
+<link rel='stylesheet' href='../blog.css?v=4'>
+<link rel='alternate' type='application/rss+xml' title='The Evaluating Self' href='../../feed.xml'>
+</head>
+<body>
+<header class='top'><button class='menu' type='button' aria-label='Open the side panel' aria-expanded='false'><span></span><span></span><span></span></button><a class='brand' href='../../'>The Evaluating Self</a><nav><a href='../../framework/' class=''>Framework</a><a href='../../' class=''>Chapters</a><a href='../../map/' class=''>Source map</a><a href='../../the-argument-compiled/' class=''>The Argument</a><a href='../../pairings/' class=''>Pairings</a><a href='../' class='cur'>Writing</a><a href='../../feed.xml' class=''>RSS</a><a href='../../about/' class=''>About</a></nav></header>
+<div class='scrim' hidden></div>
+<script>document.addEventListener('DOMContentLoaded',function(){const b=document.querySelector('.top .menu'),sd=document.querySelector('.side'),sc=document.querySelector('.scrim');if(!b||!sd){if(b)b.hidden=true;}else{let sy=0;function set(o){if(o){sy=window.scrollY;document.body.style.top=(-sy)+'px';}sd.classList.toggle('open',o);sc.hidden=!o;b.setAttribute('aria-expanded',o?'true':'false');document.body.classList.toggle('noscroll',o);if(!o){document.body.style.top='';window.scrollTo(0,sy);}}b.addEventListener('click',()=>set(!sd.classList.contains('open')));sc.addEventListener('click',()=>set(false));document.addEventListener('keydown',e=>{if(e.key==='Escape')set(false);});sd.addEventListener('click',e=>{if(e.target.closest('a'))set(false);});}});</script>
+<script>(function(){const t=document.querySelector('.top');function m(){document.documentElement.style.setProperty('--toph',(t.offsetHeight+14)+'px');}m();window.addEventListener('resize',m);if(location.hash&&/^#[A-Za-z]/.test(location.hash)){const el=document.getElementById(location.hash.slice(1));if(el)setTimeout(()=>el.scrollIntoView(),0);}})();</script>
+<div class='layout'>
+<nav class='side'>
+<div class='mnav'><a href='../../framework/' class=''>Framework</a><a href='../../' class=''>Chapters</a><a href='../../map/' class=''>Source map</a><a href='../../the-argument-compiled/' class=''>The Argument</a><a href='../../pairings/' class=''>Pairings</a><a href='../' class='cur'>Writing</a><a href='../../feed.xml' class=''>RSS</a><a href='../../about/' class=''>About</a></div>
+<div class='sec'>In this post</div><div class='flist toc'><a href='#s1'>A copy, not a redesign</a><a href='#s2'>Writing down what phpMyAdmin does</a><a href='#s3'>Comparing against the real thing</a><a href='#s4'>When phpMyAdmin is wrong</a><a href='#s5'>What we added</a><a href='#s6'>Keeping up with phpMyAdmin</a><a href='#s7'>Fixing things without breaking others</a><a href='#s8'>How we run it</a><a href='#s9'>What we believe</a></div><div class='sec'>Writing</div><div class='flist'><a href='../'>All posts</a></div></nav><div class='book'><article class='chapter post noaside'>
+<h1>How we rebuilt phpMyAdmin</h1>
+<p class='source-line'>Abhinav Gautam · 27 November 2026</p>
+
+<p class='standfirst'>Almost every team at [cB] opens phpMyAdmin at some point in the week. It is how people look at a table, fix a row, run a query someone sent them on chat, or take a quick export before a risky change.</p>
+
+<p>It does that job well, and it has done it for twenty-five years. But running it was starting to cost us. It needs PHP and a web server next to it, and both need patching. It is slow to move around in once a database has a few hundred tables. It is hard to use on a phone, which is exactly where you are when someone calls at night about a stuck order. And there was no clean way for our scripts and agents to talk to it.</p>
+
+<p>So we rebuilt it. BetterMyAdmin is phpMyAdmin written again in TypeScript and React: one Node.js process or one Docker image, no PHP, no Apache. It went from the first written specification on 8 October to version 1.0.0 on 21 October, and it is on 1.0.35 today. It is open source under the same licence as phpMyAdmin, at <a href='https://github.com/cB-Sigma/better-myadmin'>github.com/cB-Sigma/better-myadmin</a>.</p>
+
+<p>This post is about how we did it: why we copied phpMyAdmin instead of redesigning it, how we check that the copy is faithful, what we added on top, how we keep up with phpMyAdmin as it changes, and how we fix things without breaking the rest.</p>
+
+<figure class='shot'><a href='img/hero.jpg'><img src='img/hero.jpg' width='1600' height='973' alt='BetterMyAdmin browsing a table in its Modern dark theme, with the navigation tree on the left and the results grid on the right.'></a><figcaption><span class='fignum'>Figure 1.</span> BetterMyAdmin browsing a table, in the Modern theme with dark mode on.</figcaption></figure>
+
+<h2 id='s1'>A copy, not a redesign</h2>
+<p>The first decision was the one everything else hangs on. We did not want a "modern database tool inspired by phpMyAdmin". We wanted phpMyAdmin.</p>
+
+<p>The reason is the habits. phpMyAdmin has a long tail of small behaviours that people rely on without ever thinking about them. Clicking a foreign key value jumps to the row it points at. Double-clicking a cell lets you edit it. Ctrl+Enter runs the query. The tree on the left remembers which databases you had open. "Show all" refuses to load a table above a certain size. A redesign usually loses a hundred of these, and the people who used them notice every single one.</p>
+
+<p>So the rule became simple. Same pages, same tabs in the same order, same names, same settings, same generated SQL. If you know phpMyAdmin, you already know BetterMyAdmin. The modern part is how it is built and how it feels: it is a single-page app, so moving between tables is instant, large tables scroll smoothly, and every page fits a phone.</p>
+
+<p>Being a copy also made it easy to adopt. It reads the same configuration storage tables phpMyAdmin uses for bookmarks, relations and saved settings, so both can run against the same server and share them. It accepts the same Docker environment variables, so switching is often just a change of image name. An existing <code>config.inc.php</code> converts with one command.</p>
+
+<h2 id='s2'>Writing down what phpMyAdmin does</h2>
+<p>You cannot copy something faithfully if you only remember roughly how it works. Before writing any application code, we wrote down what phpMyAdmin actually does, by reading its source at one fixed commit: the controllers, the templates and the JavaScript.</p>
+
+<p>That became a set of feature documents, one per area: navigation and login, browsing, insert and edit, table operations, database operations, server pages, import and export, settings, and the SQL editor. Each one ends in a checklist of small behaviours. There are 707 items across all of them, and a feature is done only when every item on its list has a passing test, or a written reason why it does not apply.</p>
+
+<p>People write checklists, and people miss things. So we also pulled lists out of phpMyAdmin mechanically, by running and parsing its own code:</p>
+<ul>
+<li>every route it answers;</li>
+<li>every button, input, select and link in every template;</li>
+<li>every configuration setting and its default;</li>
+<li>every translated message;</li>
+<li>every click, key and request handler in its JavaScript.</li>
+</ul>
+<p>Each item on those lists has to be mapped to the part of BetterMyAdmin that replaces it, or to a recorded reason it is different. A check runs on every push and fails the build if anything slips. Coverage is at 100 per cent on all five lists, and it cannot go down without someone noticing.</p>
+
+<h2 id='s3'>Comparing against the real thing</h2>
+<p>A checklist tells you a behaviour exists. It does not tell you it behaves the same. For that, we run phpMyAdmin itself next to BetterMyAdmin and compare the two.</p>
+
+<figure class='dg chain'><div class='dg-wrap'><svg viewBox='0 0 1000 372' role='img' aria-labelledby='cmpt cmpd'><title id='cmpt'>How a comparison test works</title><desc id='cmpd'>The same action is run in phpMyAdmin at the pinned commit and in BetterMyAdmin. What each produces is compared: the SQL in the server's general log, export files, the controls on the page, and table contents after an import. The same result passes. A different result fails, unless the difference is listed in the exceptions register with a reason.</desc><defs><marker id='cmp-ink' class='mk-ink' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z'/></marker><marker id='cmp-fab' class='mk-fab' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z'/></marker></defs>
+<g class='actor'><rect class='n' x='14' y='146' width='196' height='80' rx='8'/><text class='t' x='28' y='172'>One action</text><text x='28' y='192'>for example, add a column</text><text x='28' y='208'>after <tspan font-style='italic'>name</tspan>, with an index</text></g>
+<g class='rent'><rect class='n' x='262' y='56' width='224' height='72' rx='8'/><text class='t' x='276' y='84'>phpMyAdmin</text><text x='276' y='104'>the real one, at the pinned commit</text></g>
+<g class='own'><rect class='n' x='262' y='244' width='224' height='72' rx='8'/><text class='t' x='276' y='272'>BetterMyAdmin</text><text x='276' y='292'>the same action, same settings</text></g>
+<path class='a a-ink' d='M210 170C236 170 236 92 260 92' marker-end='url(#cmp-ink)'/>
+<path class='a a-ink' d='M210 202C236 202 236 280 260 280' marker-end='url(#cmp-ink)'/>
+<g class='hub'><rect x='540' y='26' width='250' height='320' rx='10'/><text class='t' x='665' y='62' text-anchor='middle'>Compared</text><rect class='chip' x='556' y='82' width='218' height='52' rx='5'/><text class='ct' x='566' y='104'>The SQL each one sent,</text><text class='hs' x='566' y='122'>read from the general log</text><rect class='chip' x='556' y='144' width='218' height='52' rx='5'/><text class='ct' x='566' y='166'>Export files,</text><text class='hs' x='566' y='184'>byte for byte</text><rect class='chip' x='556' y='206' width='218' height='52' rx='5'/><text class='ct' x='566' y='228'>Every control on the page,</text><text class='hs' x='566' y='246'>before and after each click</text><rect class='chip' x='556' y='268' width='218' height='52' rx='5'/><text class='ct' x='566' y='290'>Table contents,</text><text class='hs' x='566' y='308'>after the same import</text></g>
+<path class='a a-ink' d='M486 92H538' marker-end='url(#cmp-ink)'/>
+<path class='a a-ink' d='M486 280H538' marker-end='url(#cmp-ink)'/>
+<g class='own'><rect class='n' x='838' y='70' width='150' height='70' rx='8'/><text class='t' x='852' y='98'>The same</text><text x='852' y='118'>the test passes</text></g>
+<g class='rent'><rect class='n' x='838' y='206' width='150' height='118' rx='8'/><text class='t' x='852' y='234'>Different</text><text x='852' y='254'>the test fails, unless</text><text x='852' y='270'>the difference is in</text><text x='852' y='286'>the register, with</text><text x='852' y='302'>a reason</text></g>
+<path class='a a-fab' d='M790 120C812 120 812 105 836 105' marker-end='url(#cmp-fab)'/>
+<path class='a a-fab' d='M790 250C812 250 812 265 836 265' marker-end='url(#cmp-fab)'/>
+</svg></div><figcaption><span class='fignum'>Figure 2.</span> One comparison test. The dashed outline is phpMyAdmin, the solid one is ours.</figcaption></figure>
+
+<p>Every query a database tool sends ends up in MySQL's general log. So for a write, say adding a column, a script does the same thing in both apps through a real browser, reads the log for each app's connection, and diffs the SQL. They have to match. We allow a short, listed set of differences in how we <em>read</em> data, because there is sometimes a faster query for the same answer. A difference in what we <em>write</em> is never allowed.</p>
+
+<p>Exports are compared byte for byte, after removing the header line that names the tool and the time. Imports are compared by importing the same file in both and checking that the tables end up identical. For the pages themselves, a second harness opens the same page in both apps and lists every visible control: its kind, its label, its value, its options, whether it is checked or disabled, and where it sits on the page. Then it clicks through the same steps in both and compares again after each one, so things that appear and disappear are checked too.</p>
+
+<figure class='shot'><a href='img/pma-structure.jpg'><img src='img/pma-structure.jpg' width='1600' height='964' alt='The Structure tab of an orders table in phpMyAdmin, with its columns, the actions under them and the indexes.'></a><figcaption><span class='fignum'>Figure 3.</span> The Structure tab of an <code>orders</code> table in phpMyAdmin.</figcaption></figure>
+
+<figure class='shot'><a href='img/bma-structure.jpg'><img src='img/bma-structure.jpg' width='1600' height='964' alt='The same Structure tab in BetterMyAdmin, with the same columns, actions and indexes in the same places.'></a><figcaption><span class='fignum'>Figure 4.</span> The same page in BetterMyAdmin, with the same theme. Every link, button and field in Figure 3 is here, in the same order.</figcaption></figure>
+
+<p>There are 1,074 of these comparison tests now, and 148 page comparisons. They run on MySQL 8.0 and 8.4 and on MariaDB 10.11 and 11.4. Underneath them sit about ten thousand unit tests, 442 integration tests against real databases, and 367 browser tests that click through the app the way a person would.</p>
+
+<h2 id='s4'>When phpMyAdmin is wrong</h2>
+<p>Copying faithfully means copying the odd parts too. When we find something in phpMyAdmin that looks like a bug, we do not quietly fix it. We write it down in a register of quirks, and by default we reproduce it, because someone somewhere may depend on it. There are 76 entries in that list.</p>
+
+<p>Some differences we chose on purpose, and those go in a second list with the reason next to each one. There are 62 of them. A few examples:</p>
+<ul>
+<li>phpMyAdmin keeps your encrypted password in a browser cookie. We keep only a session id there, and the credentials stay on the server, so a stolen cookie is worth nothing on its own.</li>
+<li>Login attempts are rate-limited by default.</li>
+<li>One of phpMyAdmin's transformations can run shell programs on the server. Ours can only use a fixed set of built-in formatters.</li>
+<li>Where phpMyAdmin stops with a PHP error, for example on a character set it cannot convert, we show a clear message instead.</li>
+</ul>
+<p>Every one of these is a decision someone made and wrote down, not something that drifted.</p>
+
+<h2 id='s5'>What we added</h2>
+<p>The copy came first. Once it was there, we added the things people usually open a second app for. None of them change how the existing pages behave; they sit on top.</p>
+
+<figure class='cards'><div class='two'><a href='img/tabs.jpg'><img src='img/tabs.jpg' width='1600' height='1076' alt='The SQL page with three query tabs, each with its own results.'></a><a href='img/palette.jpg'><img src='img/palette.jpg' width='1600' height='1076' alt='The command palette open over a page, listing tables and actions that match what was typed.'></a></div><figcaption><span class='fignum'>Figure 5.</span> Left: several queries side by side in tabs, each keeping its own results across reloads. Right: the command palette, opened with Ctrl+Shift+P, which jumps to any table, page or action.</figcaption></figure>
+
+<figure class='cards'><div class='two'><a href='img/diagram.jpg'><img src='img/diagram.jpg' width='1600' height='1076' alt='An automatically laid out diagram of every table in a database and the foreign keys between them.'></a><a href='img/dashboard.jpg'><img src='img/dashboard.jpg' width='1600' height='1076' alt='A live server dashboard with charts of queries per second, connections, buffer pool use and traffic.'></a></div><figcaption><span class='fignum'>Figure 6.</span> Left: a diagram of the whole database, laid out automatically, which exports to SVG or PNG. Right: a live dashboard of the server.</figcaption></figure>
+
+<p>There is also a slow query page that groups the most expensive statements by their shape and runs an EXPLAIN on any of them in one click, and three new themes next to phpMyAdmin's own, each with a light and a dark mode. pmahomme, the theme phpMyAdmin users know, stays the default.</p>
+
+<figure class='shot'><a href='img/themes.jpg'><img src='img/themes.jpg' width='1600' height='1081' alt='The same page in four themes: pmahomme, Modern, Classic and Native.'></a><figcaption><span class='fignum'>Figure 7.</span> pmahomme, Modern, Classic and Native.</figcaption></figure>
+
+<p>Phones got real attention. Every page fits a small screen: the navigation slides in from the side, wide tables scroll in place, dialogs go full screen and every touch target is at least 40 pixels. The desktop layout does not change at all.</p>
+
+<figure class='shot'><a href='img/mobile.jpg'><img src='img/mobile.jpg' width='1600' height='1115' alt='BetterMyAdmin on a phone screen, with the navigation drawer and a results table.'></a><figcaption><span class='fignum'>Figure 8.</span> The same app on a phone.</figcaption></figure>
+
+<p>The last addition is for programs rather than people. BetterMyAdmin has a JSON API and a built-in MCP server, so a script or an AI agent can look at schemas and run SQL. It always does that as a MySQL user, with that user's privileges and nothing more. An agent cannot do anything the account it signed in with could not do.</p>
+
+<h2 id='s6'>Keeping up with phpMyAdmin</h2>
+<p>phpMyAdmin is alive. Commits land on its main branch most days, and a copy that stops following them slowly becomes a different program. So following upstream is part of the process, not a chore we get to when we remember.</p>
+
+<figure class='dg chain'><div class='dg-wrap'><svg viewBox='0 0 1000 330' role='img' aria-labelledby='upt upd'><title id='upt'>The daily upstream routine</title><desc id='upd'>Every day, new commits on phpMyAdmin's main branch are fetched and each one is sorted. Behaviour changes are ported with a test that fails without the change. Translations are imported. Tooling and test-only changes are noted as not applicable. Every commit gets a ledger entry. Then the pinned commit moves forward, every test suite runs, and a release goes out.</desc><defs><marker id='up-ink' class='mk-ink' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z'/></marker><marker id='up-fab' class='mk-fab' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z'/></marker></defs>
+<g class='rent'><rect class='n' x='14' y='52' width='180' height='64' rx='8'/><text class='t' x='28' y='79'>phpMyAdmin</text><text x='28' y='98'>new commits on main</text></g>
+<g class='own'><rect class='n' x='234' y='52' width='180' height='64' rx='8'/><text class='t' x='248' y='79'>Daily check</text><text x='248' y='98'>every morning</text></g>
+<g class='own'><rect class='n' x='454' y='52' width='170' height='64' rx='8'/><text class='t' x='468' y='79'>Sort each commit</text><text x='468' y='98'>by what it touches</text></g>
+<path class='a a-ink' d='M194 84H232' marker-end='url(#up-ink)'/>
+<path class='a a-ink' d='M414 84H452' marker-end='url(#up-ink)'/>
+<g class='own'><rect class='n' x='672' y='10' width='314' height='52' rx='6'/><text class='t' x='686' y='32'>Behaviour</text><text x='686' y='50'>ported, with a test that fails without it</text></g>
+<g class='own'><rect class='n' x='672' y='72' width='314' height='52' rx='6'/><text class='t' x='686' y='94'>Translations</text><text x='686' y='112'>imported</text></g>
+<g class='own'><rect class='n' x='672' y='134' width='314' height='52' rx='6'/><text class='t' x='686' y='156'>Tooling and tests</text><text x='686' y='174'>written down as not applicable, and why</text></g>
+<path class='a a-ink' d='M624 76C648 76 648 36 670 36' marker-end='url(#up-ink)'/>
+<path class='a a-ink' d='M624 88C648 88 648 98 670 98' marker-end='url(#up-ink)'/>
+<path class='a a-ink' d='M624 100C648 100 648 160 670 160' marker-end='url(#up-ink)'/>
+<g class='own'><rect class='n' x='672' y='246' width='314' height='64' rx='8'/><text class='t' x='686' y='273'>Ledger</text><text x='686' y='292'>a decision recorded for every commit</text></g>
+<path class='a a-fab' d='M829 186V244' marker-end='url(#up-fab)'/>
+<g class='own'><rect class='n' x='378' y='246' width='246' height='64' rx='8'/><text class='t' x='392' y='273'>The pin moves forward</text><text x='392' y='292'>and every suite runs again</text></g>
+<g class='own'><rect class='n' x='134' y='246' width='196' height='64' rx='8'/><text class='t' x='148' y='273'>Release</text><text x='148' y='292'>a new version and image</text></g>
+<path class='a a-fab' d='M672 278H626' marker-end='url(#up-fab)'/>
+<path class='a a-fab' d='M378 278H332' marker-end='url(#up-fab)'/>
+</svg></div><figcaption><span class='fignum'>Figure 9.</span> What happens to a phpMyAdmin commit after it lands.</figcaption></figure>
+
+<p>Every morning a routine fetches phpMyAdmin's main branch and lists what is new since the commit we are pinned to. Each commit is sorted by the files it touches. A change to behaviour, meaning its PHP, templates, JavaScript or themes, is read, ported into our code and our feature documents, and given a comparison test that would fail without the change. Translations are imported in a batch. Changes to their CI, static analysis or PHP-only tests are written down as not applicable, with a line saying why.</p>
+
+<p>Every single commit gets an entry in a ledger. So far there are 219: 110 ported and 109 that did not apply to us. The build checks the ledger too. The pinned commit cannot move forward past a commit that has no decision recorded against it, so nothing upstream can be skipped by accident.</p>
+
+<p>When the pin does move, everything derived from phpMyAdmin's code is regenerated against the new commit, the reference copy of phpMyAdmin is rebuilt, and every test suite runs again. Then a release goes out.</p>
+
+<p>The sync this week is a good example. phpMyAdmin fixed how an import handles the character set you choose for the uploaded file. We ported all three fixes. A file that is not valid in the chosen character set now stops with a message saying exactly that, the list only offers character sets that can actually be converted, and the home page now shows the connection collation that is really in use. While porting it we also removed an old line of ours that put the typed character set name straight into an SQL statement.</p>
+
+<h2 id='s7'>Fixing things without breaking others</h2>
+<p>The comparisons make it cheap to change code with some confidence. That matters most when we fix things, because a fix is where regressions like to hide. A few recent ones show how that goes.</p>
+
+<p><strong>An empty delimiter.</strong> On the SQL page there is a Delimiter field, and phpMyAdmin will not run a query when it is empty. Ours behaved the same when you clicked Go. But Ctrl+Enter took a different path and ran the query anyway, and on a phone the field is folded away under Options, so the browser had nothing to point at when it refused. We now send Ctrl+Enter through the same form check as the Go button, and on a phone the Options section opens and puts the cursor in the field. Both cases have a browser test now.</p>
+
+<p><strong>A dependency update.</strong> GitHub flagged a batch of vulnerable packages. Most were in build and test tooling, but four were in code that actually runs in production, including the web server library and the MySQL driver. Upgrading everything brought the audit from 34 advisories to zero, but an upgrade that large can change behaviour in quiet ways. So before releasing it we did three extra things. We took screenshots of 54 pages on the old version and compared the new version against them. We recorded every request and response from the full browser suite on the old version and the new one and diffed the two logs. And we ran everything against MariaDB as well as MySQL. Every page matched and every API response matched. Two real differences came out of it. The new server library let browsers reuse a cached copy of the main page after an upgrade, so we told it not to. And a notification that appeared just as the previous one was closing disappeared with it, which we fixed.</p>
+
+<p><strong>A translation.</strong> After one sync, two browser tests started failing in German. phpMyAdmin's translation library had fixed its plural forms, so the German page now correctly says "3 Tabellen" where it used to say "3 Tabelle". The fix was to update our test, not the code. The point is that we noticed at all: a test caught a change in someone else's library before any user did.</p>
+
+<h2 id='s8'>How we run it</h2>
+<p>Internally, nobody types a database password into BetterMyAdmin. It sits behind Cloudflare Access, so you sign in with your work account first. A small sign-on page then reads who you are from Cloudflare's token and hands BetterMyAdmin the matching database login, using the same signon mechanism phpMyAdmin has always had. When the session runs out, it signs you in again without you noticing.</p>
+
+<p>Releases are boring on purpose. A version is only tagged after CI is green on the exact commit. The release builds the Docker image, and only once that image exists do we bump the version our internal deployment pins to, which triggers its own build. If a step fails, nothing downstream moves.</p>
+
+<h2 id='s9'>What we believe</h2>
+<p>If there is one idea underneath all of this, it is that "the same as phpMyAdmin" has to be something you can measure, or it is just a slogan. That is why the checklists have tests linked to them, why the inventories come from phpMyAdmin's own code instead of from memory, why the comparisons run against the real thing, and why every upstream commit has a decision written next to it.</p>
+
+<p>The rest follows from respecting the people who already use the tool. Their habits are the product. We changed how it is built, how fast it feels and where you can use it. We tried very hard not to change what it does, and where we did, we wrote down why.</p>
+
+<p>If you run phpMyAdmin today, try swapping the image name. Your settings should carry over, and if something you relied on does not work the way it used to, that is a bug, and we would like to hear about it.</p>
+</article>
+<div class='comments'><script src='https://giscus.app/client.js' data-repo='cB-Abhinav-Gautam/evaluating-self' data-repo-id='R_kgDOUcYzPw' data-category='Announcements' data-category-id='DIC_kwDOUcYzP84DFrlo' data-mapping='specific' data-term='blog/how-we-rebuilt-phpmyadmin' data-strict='0' data-reactions-enabled='1' data-emit-metadata='0' data-input-position='top' data-theme='preferred_color_scheme' data-lang='en' crossorigin='anonymous' async></script></div><nav class='pager'><a href='../'>← Writing</a><a href='../../'>Chapters →</a></nav></div></div></body></html>
